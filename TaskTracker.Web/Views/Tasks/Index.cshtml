@@ -1,0 +1,381 @@
+@* The @model directive tells Razor which C# type this view expects.
+   ASP.NET MVC's model binding will type-check this at compile time.
+   IEnumerable<TaskItem> means we expect a collection of tasks from the controller. *@
+@model IEnumerable<TaskTracker.Core.Models.TaskItem>
+
+@{
+    // ViewData["Title"] populates the <title> tag in _Layout.cshtml
+    ViewData["Title"] = "My Tasks";
+}
+
+@* ===== PAGE HEADER ===== *@
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">
+            <i class="bi bi-check2-square me-2 text-primary"></i>Task Tracker
+        </h1>
+        <p class="text-muted mb-0">Manage your tasks and associated budgets</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>New Task
+    </a>
+</div>
+
+@* ===== SUMMARY CARDS ===== *@
+@{
+    var allTasks = Model.ToList();
+    var openCount = allTasks.Count(t => !t.IsCompleted);
+    var doneCount = allTasks.Count(t => t.IsCompleted);
+    var highPriorityCount = allTasks.Count(t => t.Priority == TaskTracker.Core.Models.Priority.High && !t.IsCompleted);
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0 me-3">
+                        <div class="bg-primary bg-opacity-10 rounded p-2">
+                            <i class="bi bi-list-task fs-4 text-primary"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-4">@allTasks.Count</div>
+                        <div class="text-muted small">Total Tasks</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0 me-3">
+                        <div class="bg-warning bg-opacity-10 rounded p-2">
+                            <i class="bi bi-clock fs-4 text-warning"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-4">@openCount</div>
+                        <div class="text-muted small">Open</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0 me-3">
+                        <div class="bg-success bg-opacity-10 rounded p-2">
+                            <i class="bi bi-check-circle fs-4 text-success"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-4">@doneCount</div>
+                        <div class="text-muted small">Completed</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0 me-3">
+                        <div class="bg-danger bg-opacity-10 rounded p-2">
+                            <i class="bi bi-exclamation-triangle fs-4 text-danger"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-4">@highPriorityCount</div>
+                        <div class="text-muted small">High Priority</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ===== TASK TABLE ===== *@
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            <h5 class="mb-0">All Tasks</h5>
+            <div class="d-flex flex-wrap gap-2">
+                @* Search box — AJAX calls /Tasks/Search as user types *@
+                <div class="input-group" style="max-width: 240px;">
+                    <span class="input-group-text bg-light border-end-0">
+                        <i class="bi bi-search text-muted"></i>
+                    </span>
+                    <input type="text" id="searchInput" class="form-control border-start-0 bg-light"
+                           placeholder="Search by title..." />
+                </div>
+                @* Priority filter *@
+                <select id="priorityFilter" class="form-select" style="max-width: 130px;">
+                    <option value="">All Priorities</option>
+                    <option value="0">Low</option>
+                    <option value="1">Medium</option>
+                    <option value="2">High</option>
+                </select>
+                @* Status filter *@
+                <select id="statusFilter" class="form-select" style="max-width: 130px;">
+                    <option value="">All Statuses</option>
+                    <option value="false">Open</option>
+                    <option value="true">Completed</option>
+                </select>
+                @* Spinner shown during AJAX call *@
+                <div id="searchSpinner" class="d-none align-items-center">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                        <span class="visually-hidden">Searching...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-body p-0">
+        @if (!allTasks.Any())
+        {
+            @* Empty state — shown when there are no tasks yet *@
+            <div class="text-center py-5">
+                <i class="bi bi-inbox fs-1 text-muted"></i>
+                <h5 class="mt-3 text-muted">No tasks yet</h5>
+                <p class="text-muted">Create your first task to get started.</p>
+                <a asp-action="Create" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Create Task
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="tasksTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Title</th>
+                            <th>Priority</th>
+                            <th>Due Date</th>
+                            <th>Budget</th>
+                            <th>Status</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @* @foreach iterates the model (IEnumerable<TaskItem>).
+                           Each task is a strongly-typed TaskItem — we get IntelliSense
+                           and compile-time checks on every property access. *@
+                        @foreach (var task in allTasks)
+                        {
+                            <tr class="@(task.IsCompleted ? "text-muted" : "")">
+                                <td class="ps-4">
+                                    <div class="fw-semibold @(task.IsCompleted ? "text-decoration-line-through" : "")">
+                                        @task.Title
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(task.Description))
+                                    {
+                                        <small class="text-muted">
+                                            @(task.Description.Length > 60
+                                                ? task.Description.Substring(0, 60) + "…"
+                                                : task.Description)
+                                        </small>
+                                    }
+                                </td>
+                                <td>
+                                    @* Helper method below renders a Bootstrap badge based on Priority enum *@
+                                    @{
+                                        var (badgeClass, label) = task.Priority switch
+                                        {
+                                            TaskTracker.Core.Models.Priority.High   => ("bg-danger",  "High"),
+                                            TaskTracker.Core.Models.Priority.Medium => ("bg-warning text-dark", "Medium"),
+                                            TaskTracker.Core.Models.Priority.Low    => ("bg-secondary", "Low"),
+                                            _ => ("bg-secondary", "Unknown")
+                                        };
+                                    }
+                                    <span class="badge @badgeClass">@label</span>
+                                </td>
+                                <td>
+                                    @if (task.DueDate.HasValue)
+                                    {
+                                        var isOverdue = !task.IsCompleted && task.DueDate.Value.Date < DateTime.Today;
+                                        <span class="@(isOverdue ? "text-danger fw-semibold" : "")">
+                                            @task.DueDate.Value.ToString("MMM d, yyyy")
+                                            @if (isOverdue)
+                                            {
+                                                <i class="bi bi-exclamation-circle ms-1" title="Overdue"></i>
+                                            }
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (task.BudgetEntries != null && task.BudgetEntries.Any())
+                                    {
+                                        <span class="fw-semibold">
+                                            @task.BudgetEntries.Sum(b => b.Amount).ToString("C")
+                                        </span>
+                                        <br />
+                                        <small class="text-muted">@task.BudgetEntries.Count item(s)</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No budget</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (task.IsCompleted)
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-check-lg me-1"></i>Done
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-dark border">
+                                            <i class="bi bi-hourglass me-1"></i>Open
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group btn-group-sm">
+                                        @* asp-action / asp-route-id are Tag Helpers — they generate
+                                           correct <a href> URLs using MVC's routing table,
+                                           so if you rename your routes the links update automatically *@
+                                        <a asp-action="Details" asp-route-id="@task.Id"
+                                           class="btn btn-outline-secondary" title="View">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a asp-action="Edit" asp-route-id="@task.Id"
+                                           class="btn btn-outline-primary" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@task.Id"
+                                           class="btn btn-outline-danger" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // ── AJAX live search ──────────────────────────────────────────────────────
+    // How it works:
+    // 1. User types in the search box OR changes a filter dropdown
+    // 2. debounce() delays the call 300ms so we don't fire on every keystroke
+    // 3. jQuery $.get() calls /Tasks/Search?searchTerm=...&priority=...&isCompleted=...
+    // 4. The server runs the stored procedure usp_SearchTasks and returns JSON
+    // 5. renderRows() replaces the table body HTML with newly-built rows
+
+    // debounce: waits until the user stops typing before firing
+    function debounce(fn, delay) {
+        let timer;
+        return function (...args) {
+            clearTimeout(timer);
+            timer = setTimeout(() => fn.apply(this, args), delay);
+        };
+    }
+
+    function priorityBadge(level, label) {
+        const classes = { 0: 'bg-secondary', 1: 'bg-warning text-dark', 2: 'bg-danger' };
+        return `<span class="badge ${classes[level] || 'bg-secondary'}">${label}</span>`;
+    }
+
+    function renderRows(tasks) {
+        const tbody = $('#tasksTable tbody');
+
+        if (tasks.length === 0) {
+            tbody.html(`
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">
+                        <i class="bi bi-search me-2"></i>No tasks match your search.
+                    </td>
+                </tr>`);
+            return;
+        }
+
+        // Build HTML for each task row from the JSON the server returned.
+        // Note: we use template literals (backtick strings) for cleaner HTML building.
+        const rows = tasks.map(t => {
+            const dueDateHtml = t.dueDate
+                ? `<span class="${t.isOverdue ? 'text-danger fw-semibold' : ''}">
+                       ${t.dueDate}${t.isOverdue ? ' <i class="bi bi-exclamation-circle"></i>' : ''}
+                   </span>`
+                : '<span class="text-muted">—</span>';
+
+            const budgetHtml = t.budgetCount > 0
+                ? `<span class="fw-semibold">${t.totalBudget}</span><br>
+                   <small class="text-muted">${t.budgetCount} item(s)</small>`
+                : '<span class="text-muted">No budget</span>';
+
+            const statusHtml = t.isCompleted
+                ? '<span class="badge bg-success"><i class="bi bi-check-lg me-1"></i>Done</span>'
+                : '<span class="badge bg-light text-dark border"><i class="bi bi-hourglass me-1"></i>Open</span>';
+
+            const titleClass = t.isCompleted ? 'text-decoration-line-through' : '';
+            const rowClass   = t.isCompleted ? 'text-muted' : '';
+
+            return `
+                <tr class="${rowClass}">
+                    <td class="ps-4">
+                        <div class="fw-semibold ${titleClass}">${t.title}</div>
+                        ${t.description ? `<small class="text-muted">${t.description.substring(0, 60)}${t.description.length > 60 ? '…' : ''}</small>` : ''}
+                    </td>
+                    <td>${priorityBadge(t.priorityLevel, t.priority)}</td>
+                    <td>${dueDateHtml}</td>
+                    <td>${budgetHtml}</td>
+                    <td>${statusHtml}</td>
+                    <td class="text-end pe-4">
+                        <div class="btn-group btn-group-sm">
+                            <a href="/Tasks/Details/${t.id}" class="btn btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+                            <a href="/Tasks/Edit/${t.id}"    class="btn btn-outline-primary"   title="Edit"><i class="bi bi-pencil"></i></a>
+                            <a href="/Tasks/Delete/${t.id}"  class="btn btn-outline-danger"    title="Delete"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </td>
+                </tr>`;
+        });
+
+        tbody.html(rows.join(''));
+    }
+
+    function doSearch() {
+        const searchTerm = $('#searchInput').val().trim();
+        const priority   = $('#priorityFilter').val();
+        const isCompleted = $('#statusFilter').val();
+
+        // Build query string — only include params that have values
+        const params = {};
+        if (searchTerm)  params.searchTerm  = searchTerm;
+        if (priority)    params.priority    = priority;
+        if (isCompleted) params.isCompleted = isCompleted;
+
+        $('#searchSpinner').removeClass('d-none').addClass('d-flex');
+
+        // $.get makes an HTTP GET request to /Tasks/Search and calls the
+        // callback with the parsed JSON when the response arrives.
+        $.get('/Tasks/Search', params)
+            .done(renderRows)
+            .fail(() => console.error('Search failed'))
+            .always(() => $('#searchSpinner').removeClass('d-flex').addClass('d-none'));
+    }
+
+    const debouncedSearch = debounce(doSearch, 300);
+
+    // Trigger on text input (debounced) and on dropdown change (immediate)
+    $('#searchInput').on('input', debouncedSearch);
+    $('#priorityFilter, #statusFilter').on('change', doSearch);
+</script>
+}

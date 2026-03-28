@@ -1,0 +1,65 @@
+@model TaskTracker.Core.Models.TaskItem
+
+@{
+    ViewData["Title"] = "Delete Task";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a asp-action="Index">Tasks</a></li>
+                <li class="breadcrumb-item">
+                    <a asp-action="Details" asp-route-id="@Model.Id">@Model.Title</a>
+                </li>
+                <li class="breadcrumb-item active">Delete</li>
+            </ol>
+        </nav>
+
+        <div class="card border-0 shadow-sm border-danger" style="border-top: 3px solid var(--bs-danger) !important;">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <div class="bg-danger bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                         style="width:64px;height:64px;">
+                        <i class="bi bi-trash fs-3 text-danger"></i>
+                    </div>
+                    <h4>Delete this task?</h4>
+                    <p class="text-muted mb-0">This action cannot be undone.</p>
+                </div>
+
+                @* Show what will be deleted so the user can confirm they have the right record *@
+                <div class="bg-light rounded p-3 mb-4">
+                    <div class="fw-bold mb-1">@Model.Title</div>
+                    @if (!string.IsNullOrEmpty(Model.Description))
+                    {
+                        <div class="text-muted small">@Model.Description</div>
+                    }
+                    @if (Model.BudgetEntries != null && Model.BudgetEntries.Any())
+                    {
+                        <div class="text-danger small mt-2">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            This will also delete @Model.BudgetEntries.Count budget
+                            @(Model.BudgetEntries.Count == 1 ? "entry" : "entries").
+                        </div>
+                    }
+                </div>
+
+                @* The actual delete uses a POST form — never delete on GET.
+                   [ActionName("Delete")] + [HttpPost] on DeleteConfirmed handles this. *@
+                <form asp-action="Delete" asp-controller="Tasks" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="d-flex gap-2 justify-content-center">
+                        <button type="submit" class="btn btn-danger px-4">
+                            <i class="bi bi-trash me-1"></i>Yes, Delete
+                        </button>
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary px-4">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>

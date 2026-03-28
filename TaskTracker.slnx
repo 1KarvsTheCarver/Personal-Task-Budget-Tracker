@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="TaskTracker.Core/TaskTracker.Core.csproj" />
+  <Project Path="TaskTracker.Data/TaskTracker.Data.csproj" />
+  <Project Path="TaskTracker.Tests/TaskTracker.Tests.csproj" />
+  <Project Path="TaskTracker.Web/TaskTracker.Web.csproj" />
+</Solution>

@@ -1,0 +1,46 @@
+@* Partial view — shared by Create.cshtml and Edit.cshtml.
+   The leading underscore (_) is an MVC convention meaning "this is a partial, not a full page."
+   @model here must match what the parent view passes in. *@
+@model TaskTracker.Web.ViewModels.TaskFormViewModel
+
+@* asp-validation-summary shows a bullet list of ALL validation errors at the top of the form.
+   ModelOnly means it only shows model-level errors (not field-level ones, which appear inline). *@
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="mb-3">
+    @* asp-for generates the correct <label> text and <input> name/id attributes
+       from the ViewModel property — including the [Display(Name="...")] annotation. *@
+    <label asp-for="Title" class="form-label fw-semibold"></label>
+    <input asp-for="Title" class="form-control" placeholder="e.g. Fix login bug" autofocus />
+    @* asp-validation-for shows the error message for just this field (inline) *@
+    <span asp-validation-for="Title" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label fw-semibold"></label>
+    <textarea asp-for="Description" class="form-control" rows="3"
+              placeholder="Optional — add any relevant notes"></textarea>
+    <span asp-validation-for="Description" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <label asp-for="DueDate" class="form-label fw-semibold"></label>
+        @* asp-for on a DateTime? with [DataType(DataType.Date)] renders <input type="date"> *@
+        <input asp-for="DueDate" class="form-control" />
+        <span asp-validation-for="DueDate" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Priority" class="form-label fw-semibold"></label>
+        @* asp-items feeds the SelectList from the ViewModel into <option> elements *@
+        <select asp-for="Priority" asp-items="Model.PriorityOptions" class="form-select"></select>
+        <span asp-validation-for="Priority" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-4">
+    <div class="form-check">
+        <input asp-for="IsCompleted" class="form-check-input" type="checkbox" />
+        <label asp-for="IsCompleted" class="form-check-label"></label>
+    </div>
+</div>
